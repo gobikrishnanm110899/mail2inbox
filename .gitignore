@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+live.env
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -16,9 +17,13 @@
 /public/build
 /public/hot
 /public/storage
+/public/uploads
+/storage/framework
+/storage/logs
 /storage/*.key
 /storage/pail
 /vendor
+*.zip
 Homestead.json
 Homestead.yaml
 Thumbs.db
