@@ -41,13 +41,18 @@
                         @elseif (! $hideBrandSwitch && $brands->count() > 2)
                             <form method="POST" action="{{ route('client.brands.switch', ['brand' => $activeBrandId ?: $brands->first()->id]) }}" data-brand-switch-form>
                                 @csrf
-                                <select name="brand_select" aria-label="Switch brand" class="rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 outline-none transition hover:border-blue-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100" data-brand-switch-select>
-                                    @foreach ($brands as $brand)
-                                        <option value="{{ route('client.brands.switch', ['brand' => $brand->id]) }}" @selected((int) $brand->id === $activeBrandId)>
-                                            {{ $brand->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <div class="relative inline-flex items-center">
+                                    <select name="brand_select" aria-label="Switch brand" class="appearance-none rounded-full border border-blue-200 bg-white py-2 pl-4 pr-10 text-sm font-semibold text-blue-700 outline-none transition hover:border-blue-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100" style="-webkit-appearance: none; -moz-appearance: none; appearance: none; background-image: none;" data-brand-switch-select>
+                                        @foreach ($brands as $brand)
+                                            <option value="{{ route('client.brands.switch', ['brand' => $brand->id]) }}" @selected((int) $brand->id === $activeBrandId)>
+                                                {{ $brand->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <svg class="pointer-events-none absolute right-4 h-4 w-4 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </div>
                             </form>
                         @endif
                         <div class="rounded-[1.6rem] border border-red-200 bg-red-50 px-5 py-3 text-right shadow-sm shadow-red-100/70">

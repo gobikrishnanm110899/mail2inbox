@@ -571,6 +571,8 @@ class ClientWorkspace extends Component
             return;
         }
 
+        $usesMailboxBounceScan = $this->smtpProvider === 'gmail';
+
         $data = [
             'client_id' => $brand->id,
             'label' => $this->smtpProviderLabel($this->smtpProvider).' SMTP',
@@ -578,13 +580,13 @@ class ClientWorkspace extends Component
             'port' => (int) $this->smtpPort,
             'username' => strtolower(trim($this->smtpUsername)),
             'encryption' => $this->smtpEncryption,
-            'imap_host' => null,
-            'imap_port' => null,
-            'imap_encryption' => null,
-            'imap_username' => null,
-            'imap_password' => null,
+            'imap_host' => $usesMailboxBounceScan ? 'imap.gmail.com' : null,
+            'imap_port' => $usesMailboxBounceScan ? 993 : null,
+            'imap_encryption' => $usesMailboxBounceScan ? 'ssl' : null,
+            'imap_username' => $usesMailboxBounceScan ? strtolower(trim($this->smtpUsername)) : null,
+            'imap_password' => $usesMailboxBounceScan ? $password : null,
             'imap_folder' => 'INBOX',
-            'imap_enabled' => false,
+            'imap_enabled' => $usesMailboxBounceScan,
             'from_address' => strtolower(trim($this->smtpFromAddress)),
             'from_name' => trim($this->smtpFromName) ?: ($brand->company_name ?: $brand->name ?: 'Eamil'),
             'is_active' => true,
@@ -619,7 +621,7 @@ class ClientWorkspace extends Component
         $this->smtpPassword = (string) $credential->password;
         $this->showSmtpPassword = false;
 
-        session()->flash('success', $this->smtpProviderLabel($this->smtpProvider).' SMTP saved. Configure the bounce setup shown below.');
+        session()->flash('success', $this->smtpProviderLabel($this->smtpProvider).' SMTP saved. Bounce handling is set to '.$this->smtpProviderBounceMethodLabel($this->smtpProvider).'.');
     }
 
     public function updatedSmtpProvider(string $provider): void
@@ -892,6 +894,7 @@ class ClientWorkspace extends Component
                 'encryption' => 'tls',
                 'webhook' => 'Use ZeptoMail Agent Webhooks and enable Hard bounced and Soft bounced events.',
                 'events' => ['Hard bounced', 'Soft bounced'],
+                'bounce_method' => 'webhook',
             ],
             'amazon_ses' => [
                 'label' => 'Amazon SES',
@@ -901,6 +904,7 @@ class ClientWorkspace extends Component
                 'encryption' => 'tls',
                 'webhook' => 'Use Amazon SNS notifications for Bounce events. Subscribe SNS to the webhook URL below.',
                 'events' => ['Permanent Bounce', 'Transient Bounce'],
+                'bounce_method' => 'webhook',
             ],
             'sendgrid' => [
                 'label' => 'SendGrid',
@@ -910,6 +914,7 @@ class ClientWorkspace extends Component
                 'encryption' => 'tls',
                 'webhook' => 'Use SendGrid Event Webhook and enable bounce and dropped events.',
                 'events' => ['bounce', 'dropped'],
+                'bounce_method' => 'webhook',
             ],
             'mailgun' => [
                 'label' => 'Mailgun',
@@ -919,6 +924,7 @@ class ClientWorkspace extends Component
                 'encryption' => 'tls',
                 'webhook' => 'Use Mailgun Webhooks and enable Permanent Fail and Temporary Fail events.',
                 'events' => ['permanent_fail', 'temporary_fail'],
+                'bounce_method' => 'webhook',
             ],
             'gmail' => [
                 'label' => 'Gmail',
@@ -928,6 +934,7 @@ class ClientWorkspace extends Component
                 'encryption' => 'tls',
                 'webhook' => 'Gmail does not provide bounce webhooks. Use the scheduled mailbox bounce checker with an app password/IMAP mailbox.',
                 'events' => ['Mailbox bounce scan'],
+                'bounce_method' => 'mailbox',
             ],
             'custom' => [
                 'label' => 'Custom SMTP',
@@ -937,6 +944,7 @@ class ClientWorkspace extends Component
                 'encryption' => 'tls',
                 'webhook' => 'Use a provider webhook if available, or mailbox bounce scanning for returned mail.',
                 'events' => ['Bounce webhook or mailbox scan'],
+                'bounce_method' => 'webhook',
             ],
         ];
     }
@@ -944,6 +952,15 @@ class ClientWorkspace extends Component
     protected function smtpProviderLabel(string $provider): string
     {
         return $this->smtpProviderPresets()[$provider]['label'] ?? 'Custom SMTP';
+    }
+
+    protected function smtpProviderBounceMethodLabel(string $provider): string
+    {
+        $preset = $this->smtpProviderPresets()[$provider] ?? $this->smtpProviderPresets()['custom'];
+
+        return ($preset['bounce_method'] ?? 'webhook') === 'mailbox'
+            ? 'automatic mailbox scanning'
+            : 'provider webhook tracking';
     }
 
     protected function smtpProviderWebhookType(string $provider): string

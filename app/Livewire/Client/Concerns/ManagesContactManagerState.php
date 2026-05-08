@@ -152,6 +152,17 @@ trait ManagesContactManagerState
         $this->resetPage('contactsPage');
     }
 
+    public function updatingColumnFilter(): void
+    {
+        $this->columnValueFilter = '';
+        $this->resetPage('contactsPage');
+    }
+
+    public function updatingColumnValueFilter(): void
+    {
+        $this->resetPage('contactsPage');
+    }
+
     public function updatedEditingRows($value, string $key): void
     {
         if ($this->mode !== 'edit') {

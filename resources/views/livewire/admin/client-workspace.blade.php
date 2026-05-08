@@ -444,15 +444,26 @@
                                         <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-600">{{ $activeSmtpProviderPreset['label'] }} Bounce Setup</p>
                                         <p class="mt-1 text-sm text-slate-500">{{ $activeSmtpProviderPreset['webhook'] }}</p>
                                     </div>
-                                    <span class="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">SMTP + Webhook</span>
+                                    <span class="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+                                        {{ ($activeSmtpProviderPreset['bounce_method'] ?? 'webhook') === 'mailbox' ? 'SMTP + Mailbox scan' : 'SMTP + Webhook' }}
+                                    </span>
                                 </div>
                                 <div class="mt-4 grid gap-4 lg:grid-cols-3">
                                     <div class="lg:col-span-2">
-                                        <label class="block text-sm font-medium text-slate-700">Webhook URL</label>
-                                        <input type="text" readonly value="{{ $smtpProvider === 'zeptomail' ? $zeptoWebhookUrl : $genericWebhookUrl }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-sm text-slate-700 outline-none">
+                                        @if (($activeSmtpProviderPreset['bounce_method'] ?? 'webhook') === 'mailbox')
+                                            <label class="block text-sm font-medium text-slate-700">Mailbox scan</label>
+                                            <div class="mt-1.5 grid gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 sm:grid-cols-3">
+                                                <span><span class="font-semibold">Host:</span> imap.gmail.com</span>
+                                                <span><span class="font-semibold">Port:</span> 993 SSL</span>
+                                                <span><span class="font-semibold">Folder:</span> INBOX</span>
+                                            </div>
+                                        @else
+                                            <label class="block text-sm font-medium text-slate-700">Webhook URL</label>
+                                            <input type="text" readonly value="{{ $smtpProvider === 'zeptomail' ? $zeptoWebhookUrl : $genericWebhookUrl }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-sm text-slate-700 outline-none">
+                                        @endif
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-slate-700">Events to enable</label>
+                                        <label class="block text-sm font-medium text-slate-700">{{ ($activeSmtpProviderPreset['bounce_method'] ?? 'webhook') === 'mailbox' ? 'Automatic checks' : 'Events to enable' }}</label>
                                         <div class="mt-1.5 flex min-h-[46px] flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                                             @foreach ($activeSmtpProviderPreset['events'] as $eventLabel)
                                                 <span class="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">{{ $eventLabel }}</span>
@@ -461,7 +472,11 @@
                                     </div>
                                 </div>
                                 <div class="mt-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-                                    {{ $activeSmtpProviderPreset['label'] }} bounce tracking marks matching campaign recipients as bounced. For Gmail, enable mailbox bounce checking because Gmail does not send provider webhooks.
+                                    @if (($activeSmtpProviderPreset['bounce_method'] ?? 'webhook') === 'mailbox')
+                                        {{ $activeSmtpProviderPreset['label'] }} bounce tracking uses the saved SMTP app password for IMAP and the scheduled mailbox scanner marks matching campaign recipients as bounced automatically.
+                                    @else
+                                        {{ $activeSmtpProviderPreset['label'] }} bounce tracking marks matching campaign recipients as bounced when the provider sends bounce events to this webhook URL.
+                                    @endif
                                 </div>
                             </div>
                             <div class="flex items-end">
