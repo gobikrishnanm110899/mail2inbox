@@ -40,6 +40,8 @@ class EmailContactManager extends Component
     public string $mode = 'view';
     public string $search = '';
     public string $listFilter = '';
+    public string $columnFilter = '';
+    public string $columnValueFilter = '';
     public bool $showCreatePage = false;
     public bool $showInvalidContactsPage = false;
     public bool $showInvalidContactEditPage = false;
@@ -128,6 +130,19 @@ class EmailContactManager extends Component
             ->orderBy('name')
             ->get();
         $columns = $this->contactColumns();
+        $columnFilterOptions = collect($columns)
+            ->mapWithKeys(fn (array $column): array => [$column['key'] => $column['label']])
+            ->all();
+        $columnFilterValues = $this->columnFilter !== ''
+            ? array_values((array) ($this->contactSheetMetadata()['suggestions'][$this->columnFilter] ?? []))
+            : [];
+
+        if ($this->columnFilter !== '' && ! array_key_exists($this->columnFilter, $columnFilterOptions)) {
+            $this->columnFilter = '';
+            $this->columnValueFilter = '';
+            $columnFilterValues = [];
+        }
+
         $selectedContactIds = $this->validSelectedContactIds($this->selectedContactIds);
         $invalidReadyContactIds = $this->ownedContactIds($this->invalidReadyContactIds);
         if ($invalidReadyContactIds !== $this->invalidReadyContactIds) {
@@ -210,6 +225,9 @@ class EmailContactManager extends Component
             'highlightContactId' => $this->highlightContactId,
             'normalizedSearch' => trim($this->search),
             'selectedListLabel' => $lists->firstWhere('id', (int) $this->listFilter)?->name,
+            'columnFilterOptions' => $columnFilterOptions,
+            'columnFilterValues' => $columnFilterValues,
+            'selectedColumnLabel' => $columnFilterOptions[$this->columnFilter] ?? null,
             'selection' => [
                 'selected_contacts' => count($selectedContactIds),
                 'filtered_selected_contacts' => $filteredSelectedCount,

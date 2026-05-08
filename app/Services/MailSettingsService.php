@@ -167,6 +167,7 @@ class MailSettingsService
                     'mail.mailers.smtp.password' => $config['password'] ?? config('mail.mailers.smtp.password'),
                     'mail.mailers.smtp.url'      => null,
                     'mail.mailers.smtp.scheme'   => ($config['encryption'] ?? null) === 'ssl' ? 'smtps' : null,
+                    'mail.mailers.smtp.timeout'  => config('mail.mailers.smtp.timeout', 10),
                 ]);
                 break;
 

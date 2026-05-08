@@ -17,6 +17,8 @@ trait QueriesContactManagerContacts
         $clientId = $this->clientProfile()->id;
         $search = trim($this->search);
         $listId = is_numeric($this->listFilter) ? (int) $this->listFilter : 0;
+        $columnFilter = trim($this->columnFilter);
+        $columnValueFilter = trim($this->columnValueFilter);
 
         $query = EmailContact::query()
             ->where('company_id', $clientId);
@@ -59,6 +61,27 @@ trait QueriesContactManagerContacts
                     ->orWhereHas('emailLists', fn ($listQuery) => $listQuery
                         ->where('lists.company_id', $clientId)
                         ->where('lists.name', 'like', $like));
+            });
+        }
+
+        if ($columnFilter !== '' && $columnValueFilter !== '') {
+            $like = '%'.$columnValueFilter.'%';
+
+            $query->where(function (Builder $filterQuery) use ($columnFilter, $like): void {
+                if ($columnFilter === 'name') {
+                    $filterQuery->where('name', 'like', $like);
+
+                    return;
+                }
+
+                if ($columnFilter === 'email') {
+                    $filterQuery->where('email', 'like', $like);
+
+                    return;
+                }
+
+                $filterQuery->where('extra_data', 'like', '%"'.$columnFilter.'"%')
+                    ->where('extra_data', 'like', $like);
             });
         }
 

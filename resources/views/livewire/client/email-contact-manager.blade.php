@@ -2,6 +2,9 @@
     $extraColumns = collect($columns)
         ->reject(fn ($column) => in_array($column['key'], ['name', 'email'], true))
         ->values();
+    $validContactsActive = ! $isInvalidContactsPage && $tableMode === 'view';
+    $editContactsActive = $tableMode === 'edit';
+    $invalidContactsActive = $isInvalidContactsPage;
 @endphp
 
 <div class="space-y-6">
@@ -27,14 +30,30 @@
 
         <x-card>
             <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px] xl:w-full xl:max-w-3xl">
-                    <input wire:model.live.debounce.300ms="search" type="search" placeholder="Search names, email, list name, or any saved field" class="w-full rounded-2xl border-blue-200 bg-blue-50/60">
-                    <select wire:model.live="listFilter" class="w-full rounded-2xl border-blue-200 bg-blue-50/60">
-                        <option value="">All lists</option>
-                        @foreach ($lists as $list)
-                            <option value="{{ $list->id }}">{{ $list->name }}</option>
-                        @endforeach
-                    </select>
+                <div class="grid gap-4 xl:w-full xl:max-w-4xl">
+                    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+                        <input wire:model.live.debounce.300ms="search" type="search" placeholder="Search names, email, list name, or any saved field" class="w-full rounded-2xl border-blue-200 bg-blue-50/60">
+                        <select wire:model.live="listFilter" class="w-full rounded-2xl border-blue-200 bg-blue-50/60">
+                            <option value="">All lists</option>
+                            @foreach ($lists as $list)
+                                <option value="{{ $list->id }}">{{ $list->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        <select wire:model.live="columnFilter" class="w-full rounded-2xl border-blue-200 bg-blue-50/60">
+                            <option value="">Filter column</option>
+                            @foreach ($columnFilterOptions as $columnKey => $columnLabel)
+                                <option value="{{ $columnKey }}">{{ $columnLabel }}</option>
+                            @endforeach
+                        </select>
+                        <select wire:model.live="columnValueFilter" @disabled($columnFilter === '') class="w-full rounded-2xl border-blue-200 bg-blue-50/60 disabled:cursor-not-allowed disabled:opacity-50">
+                            <option value="">{{ $columnFilter === '' ? 'Select column first' : 'All values' }}</option>
+                            @foreach ($columnFilterValues as $filterValue)
+                                <option value="{{ $filterValue }}">{{ $filterValue }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-sm text-slate-500">
                     <span class="rounded-full bg-blue-50 px-3 py-1 text-blue-700">{{ number_format($contacts->total()) }} results</span>
@@ -43,6 +62,9 @@
                     @endif
                     @if ($selectedListLabel)
                         <span class="rounded-full bg-white px-3 py-1 ring-1 ring-blue-100">List: {{ $selectedListLabel }}</span>
+                    @endif
+                    @if ($selectedColumnLabel && $columnValueFilter !== '')
+                        <span class="rounded-full bg-white px-3 py-1 ring-1 ring-blue-100">{{ $selectedColumnLabel }}: {{ $columnValueFilter }}</span>
                     @endif
                     <button wire:click="selectAllFilteredContacts" type="button" @disabled($stats['filtered_contacts'] === 0) class="inline-flex items-center justify-center rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 transition hover:border-blue-400 hover:text-blue-900 disabled:cursor-not-allowed disabled:opacity-40">
                         Select all filtered
@@ -78,14 +100,25 @@
             @endif
         </x-card>
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div class="flex flex-wrap gap-2">
-                <a href="{{ route('client.contacts') }}" class="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-200/70 transition hover:from-blue-700 hover:to-cyan-600">
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ route('client.contacts') }}" class="relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-base font-semibold text-white shadow-lg shadow-blue-200/70 transition hover:from-blue-700 hover:to-cyan-600 {{ $validContactsActive ? 'ring-2 ring-blue-400 ring-offset-2 ring-offset-[#edf6ff]' : '' }}" @if($validContactsActive) aria-current="page" @endif>
                     Valid contacts
+                    @if ($validContactsActive)
+                        <span class="absolute -bottom-3 left-5 right-5 h-1 rounded-full bg-blue-500 shadow-sm shadow-blue-300"></span>
+                    @endif
                 </a>
-                <button wire:click="setMode('edit')" type="button" class="rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-200/70 transition hover:from-blue-700 hover:to-cyan-600">Edit contacts</button>
-                <a href="{{ route('client.contacts.invalid') }}" class="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-600 to-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-rose-200/70 transition hover:from-rose-700 hover:to-rose-600">
+                <button wire:click="setMode('edit')" type="button" class="relative rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-base font-semibold text-white shadow-lg shadow-blue-200/70 transition hover:from-blue-700 hover:to-cyan-600 {{ $editContactsActive ? 'ring-2 ring-blue-400 ring-offset-2 ring-offset-[#edf6ff]' : '' }}" @if($editContactsActive) aria-current="page" @endif>
+                    Edit contacts
+                    @if ($editContactsActive)
+                        <span class="absolute -bottom-3 left-5 right-5 h-1 rounded-full bg-blue-500 shadow-sm shadow-blue-300"></span>
+                    @endif
+                </button>
+                <a href="{{ route('client.contacts.invalid') }}" class="relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-600 to-rose-500 px-5 py-2.5 text-base font-semibold text-white shadow-lg shadow-rose-200/70 transition hover:from-rose-700 hover:to-rose-600 {{ $invalidContactsActive ? 'ring-2 ring-blue-400 ring-offset-2 ring-offset-[#edf6ff]' : '' }}" @if($invalidContactsActive) aria-current="page" @endif>
                     <span>Invalid data</span>
                     <span class="rounded-full bg-white/80 px-2 py-0.5 text-xs font-semibold text-rose-600">{{ number_format($stats['invalid_rows_total']) }}</span>
+                    @if ($invalidContactsActive)
+                        <span class="absolute -bottom-3 left-5 right-5 h-1 rounded-full bg-blue-500 shadow-sm shadow-blue-300"></span>
+                    @endif
                 </a>
             </div>
             <div class="flex flex-wrap gap-3 lg:justify-end">
@@ -114,7 +147,14 @@
                                     <th class="w-[14rem] min-w-[14rem] px-4 py-3 font-semibold">Names</th>
                                     <th class="w-[16rem] min-w-[16rem] px-4 py-3 font-semibold">Email</th>
                                     @foreach ($extraColumns as $column)
-                                        <th class="w-[12rem] min-w-[12rem] px-4 py-3 font-semibold">{{ $column['label'] }}</th>
+                                        <th class="group w-[12rem] min-w-[12rem] px-4 py-3 font-semibold">
+                                            <span class="flex items-center gap-2">
+                                                <span>{{ $column['label'] }}</span>
+                                                <button wire:click="removeContactSheetColumn('{{ $column['key'] }}')" data-confirm="Delete the {{ $column['label'] }} column and all values stored under it?" type="button" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-white text-base font-bold leading-none text-rose-600 opacity-0 transition hover:border-rose-300 hover:bg-rose-50 group-hover:opacity-100 focus:opacity-100" title="Delete {{ $column['label'] }} column" aria-label="Delete {{ $column['label'] }} column">
+                                                    &times;
+                                                </button>
+                                            </span>
+                                        </th>
                                     @endforeach
                                     <th class="w-56 min-w-[14rem] px-4 py-3 font-semibold">Lists</th>
                                     <th class="px-4 py-3 font-semibold text-right">Actions</th>
@@ -255,7 +295,14 @@
                                     <th class="w-[14rem] min-w-[14rem] px-4 py-3 font-semibold">Names</th>
                                     <th class="w-[16rem] min-w-[16rem] px-4 py-3 font-semibold">Email</th>
                                     @foreach ($extraColumns as $column)
-                                        <th class="w-[12rem] min-w-[12rem] px-4 py-3 font-semibold">{{ $column['label'] }}</th>
+                                        <th class="group w-[12rem] min-w-[12rem] px-4 py-3 font-semibold">
+                                            <span class="flex items-center gap-2">
+                                                <span>{{ $column['label'] }}</span>
+                                                <button wire:click="removeContactSheetColumn('{{ $column['key'] }}')" data-confirm="Delete the {{ $column['label'] }} column and all values stored under it?" type="button" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-white text-base font-bold leading-none text-rose-600 opacity-0 transition hover:border-rose-300 hover:bg-rose-50 group-hover:opacity-100 focus:opacity-100" title="Delete {{ $column['label'] }} column" aria-label="Delete {{ $column['label'] }} column">
+                                                    &times;
+                                                </button>
+                                            </span>
+                                        </th>
                                     @endforeach
                                     <th class="w-56 min-w-[14rem] px-4 py-3 font-semibold">Lists</th>
                                     <th class="px-4 py-3 font-semibold text-right">Actions</th>

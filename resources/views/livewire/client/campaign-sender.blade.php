@@ -35,10 +35,8 @@
 @endphp
 
 <div
-    @if ($isActiveRun && ! $workerRunning)
-        wire:poll.2500ms="processBrowserBatch"
-    @elseif ($isActiveRun)
-        wire:poll.5s
+    @if ($isActiveRun)
+        wire:poll.10s="processBrowserBatch"
     @endif
     class="space-y-6"
 >

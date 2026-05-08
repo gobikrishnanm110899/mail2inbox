@@ -327,11 +327,18 @@ trait InteractsWithContactSheet
             unset($this->contactSheetRows[$rowKey][$columnKey]);
         }
 
+        if ($this->columnFilter === $columnKey) {
+            $this->columnFilter = '';
+            $this->columnValueFilter = '';
+        }
+
         $this->editingRows = [];
         $this->syncSelectedContactIds();
         if ($this->shouldMaintainTrailingContactSheetRow()) {
             $this->ensureTrailingContactSheetRow();
         }
+
+        session()->flash('success', 'Column deleted from all contacts.');
     }
 
     public function exportContactSheet(): mixed
